@@ -300,7 +300,7 @@ Primary = row trigger (scene launch); Shift = the label functions.
 |---|---|---|
 | 10 | record | press = arm/disarm recording via the MPC's own REC button (`controlSurface.record`; recording starts when the transport runs); Shift = overdub (`sequencer.Overdub`). LED: red while armed/recording, orange while overdubbing |
 | 20 | play | `IsPlaying` ? `Stop` : `Play`; Shift = loop toggle (`sequencer.Loop.value`). LED: green while playing, orange while loop is enabled, dim when stopped |
-| 30 | fixed length | stub; Shift = cycle the global automation filter (`project.AdvanceGlobalAutomationFilterType`) |
+| 30 | fixed length | toggle fixed length recording (hold: bar length selector, record options); Shift = cycle the global automation filter (`project.AdvanceGlobalAutomationFilterType`) |
 | 40 | quantize/record quantize | applies quantize via `controlSurface.quantizeApply.Press()` then `Release()`; LED cyan while `sequencer.quantiser.Enabled` is on, white while available and off, off when quantizeApply is missing |
 | 50 | duplicate/double | hold duplicate, press the origin clip pad, then one or more target clip pads (`clipMatrix.CopyClip`) |
 | 60 | clear | hold clear, press one or more clip pads (`clipMatrix.DeleteClip`) |
@@ -325,7 +325,8 @@ working.
 - Volume/pan/sends menu: every track column is a value bar (cyan volume, magenta pan, one colour per send: yellow/green/blue/orange), filled from the bottom. Columns beyond `SizeNormalTracks` (empty tracks) stay dark.
 - Function buttons (CC 1-8): three states — off when the function is unavailable, a lighter grey when available, white when held/selected (the device button is white while the Q-Link page or tempo page is open).
 - Top row: current mode white, others dim; Shift white while held; note (CC 94) shows pad-mode availability (lighter grey, off without the mappings) and turns white while the mode is open; custom (CC 96) stays off (stub).
-- Left column: play green while playing, record red while recording; duplicate/clear white while available; quantize white when `controlSurface.quantizeApply` is available; up/down white while available and take the page colour while a fader menu, tempo page, swing page or Q-Link page is open (cyan volume, magenta pan, send colour, white tempo, yellow swing, cyan Q-Link). Fixed length is a stub and stays off.
+- Left column: play green while playing, record red while recording; duplicate/clear white while available; quantize white when `controlSurface.quantizeApply` is available; up/down white while available and take the page colour while a fader menu, tempo page, swing page or Q-Link page is open (cyan volume, magenta pan, send colour, white tempo, yellow swing, cyan Q-Link).
+- Initially, LEDs may not be synced to Fixed Length, Bar Length, or any of the other recording options accessible through holding the Fixed Length button. After pressing twice, they should be back in sync.
 - Right column: current mode white, others dim; logo cyan in probe mode.
 - MPC pads mode mirrors the MPC pad colours on the bottom-left 4x4 quadrant (diff-only, polled every 100 ms, `GetColour()` first).
 

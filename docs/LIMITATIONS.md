@@ -47,7 +47,6 @@ Firmware: MPC 3.10.1.8 (build 38fdde70994). The hard walls are from
 | **Track navigation + plugin presets** | Shift + < / > (CC 91/92) and Shift + note/chord (CC 94/95) call `mpc.tracks.currentTrack.Previous/Next/PrevPluginPreset/NextPluginPreset`; these exist on track objects in 3.10.1 — confirm on hardware. Missing methods log once. Shift + CC 91/92 replaces the old shift = move-window-by-8 (CC 80/70 keep shift = 8). |
 | **Firmware probe** | OnLoad sends the universal device inquiry (F0 7E 7F 06 01 F7, payload without F0/F7); the Novation identity reply (7E … 06 02 00 20 29 …) is parsed once and logged (`firmware: <ver>`), log-only — it never gates anything. |
 | **Scene launch on right column CC 89-19** | Implemented; confirm the physical row on hardware. |
-| **CC 30 (fixed length)** | Registered, but absent from the learn artifact; may not arrive. Shift + CC 30 = automation filter cycle if it does. |
 | **LPP3 mode** | The script enters Programmer mode automatically (layout query + select 0x11) and restores the prior layout on unload. |
 | **LED budget** | One sysex message per paint cycle; the LPP3 accepts up to 106 specs. |
 

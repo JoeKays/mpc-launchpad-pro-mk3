@@ -51,12 +51,14 @@ MPC clip matrix; the arrows move the window. Row 0 is the top row of pads.
 |----|--------|-------|---------------|
 | 10 | Record | arm / disarm recording | overdub |
 | 20 | Play | play / stop | loop on / off |
-| 30 | Fixed length | unmapped stub | cycle the automation filter |
+| 30 | Fixed length | toggle fixed length recording (hold: bar length selector, record options)* | cycle the automation filter |
 | 40 | Quantize | apply quantize | apply quantize |
 | 50 | Duplicate | hold: duplicate clip (origin, then target) | hold: duplicate clip |
 | 60 | Clear | hold: clear clip | hold: clear clip |
 | 70 | Down | window down / page value down | window down by 8 |
 | 80 | Up | window up / page value up | window up by 8 |
+
+\* Holding the "Fixed Length" button gives access to the following properties: "Record Launch", "Clip Record To", "Record Arm", "Default Length in Bars". Each property has its own grid row and color code. The different values are represented by the grid columns. E.g. for "Default Length in Bars", column *1* is *1 bar*, column *8* is *8 bars*.
 
 ## Function buttons (CC 1-8)
 
