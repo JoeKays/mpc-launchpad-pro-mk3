@@ -115,7 +115,7 @@ local ACTIONS = {
 	[19] = { label = "Print to clip", plain = "launch scene 8", shift = "scene 8 label function" },
 	[10] = { label = "Record", plain = "arm / disarm recording", shift = "overdub" },
 	[20] = { label = "Play", plain = "play / stop", shift = "loop on / off" },
-	[30] = { label = "Fixed length", plain = "toggle fixed length recording (hold: bar length selector 1-8 + switch on)", shift = "cycle the automation filter" },
+	[30] = { label = "Fixed length", plain = "toggle fixed length recording (hold: bar length + record options; picking bars switches it on)", shift = "cycle the automation filter" },
 	[40] = { label = "Quantize", plain = "apply quantize", shift = "apply quantize" },
 	[50] = { label = "Duplicate", plain = "hold: duplicate clip (origin, then target)", shift = "hold: duplicate clip" },
 	[60] = { label = "Clear", plain = "hold: clear clip", shift = "hold: clear clip" },
@@ -1085,79 +1085,66 @@ local function trackMuted(col)
 end
 
 -- Fixed Length (CC 30): toggle via SetUserSetting (Int 0/1, NOT bool).
-local function setFixedLengthRecording(on)
+-- Write-only: the dump has no getter, so the cache above is all the state there
+-- is. The setters live on H (like H.trackAction) because the main chunk is at
+-- Lua's 200-local limit.
+function H.setUserSetting(key, value, logKey, label)
 	local setSetting = H.callable(mpc.engine, "SetUserSetting")
 	if not setSetting then
-		H.logOnce("fixedlength", "fixed length unavailable: engine.SetUserSetting missing")
+		H.logOnce(logKey, label .. " unavailable: engine.SetUserSetting missing")
 		return false
 	end
-	local ok = pcall(setSetting, "fixedLengthRecording", on and 1 or 0)
-	if ok then
-		fixedLength.on = on
-		H.log("fixed length: " .. (on and "on" or "off"))
-		return true
+	local ok, err = pcall(setSetting, key, value)
+	if not ok then
+		H.logOnce(logKey .. "-write", label .. " write failed: " .. tostring(err))
+		return false
 	end
-	return false
+	return true
+end
+
+local function setFixedLengthRecording(on)
+	if not H.setUserSetting("fixedLengthRecording", on and 1 or 0, "fixedlength", "fixed length") then
+		return false
+	end
+	fixedLength.on = on
+	H.log("fixed length: " .. (on and "on" or "off"))
+	return true
 end
 
 local function setFixedLengthBars(bars)
-	local setSetting = H.callable(mpc.engine, "SetUserSetting")
-	if not setSetting then
-		H.logOnce("fixedlengthbars", "fixed length bars unavailable: engine.SetUserSetting missing")
+	if not H.setUserSetting("NewClip.DefaultLengthBars", bars, "fixedlengthbars", "fixed length bars") then
 		return false
 	end
-	local ok = pcall(setSetting, "NewClip.DefaultLengthBars", bars)
-	if ok then
-		fixedLength.bars = bars
-		H.log("fixed length bars: " .. bars)
-		return true
-	end
-	return false
+	fixedLength.bars = bars
+	H.log("fixed length bars: " .. bars)
+	return true
 end
 
 function H.setRecordLaunch(v)
-	local setSetting = H.callable(mpc.engine, "SetUserSetting")
-	if not setSetting then
-		H.logOnce("reclaunch", "record launch unavailable: engine.SetUserSetting missing")
+	if not H.setUserSetting("clipRecordLaunch", v, "reclaunch", "record launch") then
 		return false
 	end
-	local ok = pcall(setSetting, "clipRecordLaunch", v)
-	if ok then
-		fixedLength.launch = v
-		H.log("record launch: " .. v)
-		return true
-	end
-	return false
+	fixedLength.launch = v
+	H.log("record launch: " .. v)
+	return true
 end
 
 function H.setClipRecordTo(v)
-	local setSetting = H.callable(mpc.engine, "SetUserSetting")
-	if not setSetting then
-		H.logOnce("recto", "clip record to unavailable: engine.SetUserSetting missing")
+	if not H.setUserSetting("clipRecordTo", v, "recto", "clip record to") then
 		return false
 	end
-	local ok = pcall(setSetting, "clipRecordTo", v)
-	if ok then
-		fixedLength.to = v
-		H.log("clip record to: " .. v)
-		return true
-	end
-	return false
+	fixedLength.to = v
+	H.log("clip record to: " .. v)
+	return true
 end
 
 function H.setRecArmMode(v)
-	local setSetting = H.callable(mpc.engine, "SetUserSetting")
-	if not setSetting then
-		H.logOnce("recarm", "record arm unavailable: engine.SetUserSetting missing")
+	if not H.setUserSetting("recArmMode", v, "recarm", "record arm") then
 		return false
 	end
-	local ok = pcall(setSetting, "recArmMode", v)
-	if ok then
-		fixedLength.arm = v
-		H.log("record arm: " .. v)
-		return true
-	end
-	return false
+	fixedLength.arm = v
+	H.log("record arm: " .. v)
+	return true
 end
 
 local function paintFixedLengthGrid()
@@ -1337,12 +1324,12 @@ local function paintGrid()
 		paintQlinkGrid()
 		return
 	end
-	if fixedLength.held then
-		paintFixedLengthGrid()
-		return
-	end
 	if adjustMode then
 		paintAdjustGrid()
+		return
+	end
+	if fixedLength.held then
+		paintFixedLengthGrid()
 		return
 	end
 	for row = 0, GRID_ROWS - 1 do
@@ -1548,7 +1535,9 @@ local function paintLeft()
 	else
 		ledCol(LEFT.record, C.dim)
 	end
-	if fixedLength.on then
+	if fixedLength.held then
+		ledCol(LEFT.fixedLength, C.white)
+	elseif fixedLength.on then
 		ledCol(LEFT.fixedLength, C.green)
 	else
 		ledCol(LEFT.fixedLength, C.dim)
@@ -2697,7 +2686,7 @@ function LaunchpadProMK3.HandleMIDINoteOn(channel, note, velocity)
 				handleAdjustPad(col, row)
 			elseif qlinkMode then
 				handleQlinkPad(col, row)
-			elseif fixedLength.held then
+			elseif fixedLength.held and not tempoMode and not swingMode then
 				H.handleFixedLengthPad(col, row)
 			elseif not tempoMode and not swingMode then
 				doClip(col, row)
@@ -3023,6 +3012,7 @@ LaunchpadProMK3.STATE = function()
 		swingMode = swingMode,
 		qlinkMode = qlinkMode,
 		qlinkPage = qlinkPage,
+		fixedLength = { on = fixedLength.on, bars = fixedLength.bars, launch = fixedLength.launch, to = fixedLength.to, arm = fixedLength.arm, held = fixedLength.held },
 		boundPadNotes = #boundPadNotes,
 	}
 end
